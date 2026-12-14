@@ -1,4 +1,4 @@
-name: Render Zamzam Commercial
+name: Render The Last Snow Train
 
 on:
   workflow_dispatch:
@@ -6,40 +6,35 @@ on:
       mode:
         description: 'Render Mode'
         required: true
-        default: 'preview'
+        default: 'final'
         type: choice
         options:
-          - preview
           - final
+          - preview
 
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install FFmpeg & g++
+      - name: Install g++ and FFmpeg
         run: |
           sudo apt-get update
           sudo apt-get install -y g++ ffmpeg
 
-      - name: Compile zamzam.cpp
-        run: g++ -O3 -std=c++20 -march=native -fopenmp zamzam.cpp -o zamzam
+      - name: Compile snow_train.cpp
+        run: g++ -O3 -std=c++20 -march=native -fopenmp snow_train.cpp -o snow_train
 
-      - name: Render Video
-        run: |
-          if [ "${{ inputs.mode }}" = "final" ]; then
-            ./zamzam --final
-          else
-            ./zamzam --preview
-          fi
+      - name: Render 2D Pixel-Art Short Film
+        run: ./snow_train --${{ inputs.mode }}
 
-      - name: Upload Rendered Video
+      - name: Upload MP4 Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zamzam-${{ inputs.mode }}-video
+          name: last-snow-train-${{ inputs.mode }}
           path: "*.mp4"
-          retention-days: 7
+          retention-days: 14
