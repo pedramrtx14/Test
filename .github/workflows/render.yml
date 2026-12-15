@@ -1,40 +1,49 @@
-name: Render The Last Snow Train
+name: Render Gemini 4 Hydrogen Intro
 
 on:
   workflow_dispatch:
     inputs:
-      mode:
-        description: 'Render Mode'
+      quality:
+        description: "Render quality preset"
         required: true
-        default: 'final'
+        default: "final"
         type: choice
         options:
-          - final
           - preview
+          - final
 
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install g++ and FFmpeg
+      - name: Install build and media dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++ ffmpeg
+          sudo apt-get install -y g++ ffmpeg python3-numpy python3-scipy
 
-      - name: Compile snow_train.cpp
-        run: g++ -O3 -std=c++20 -march=native -fopenmp snow_train.cpp -o snow_train
+      - name: Compile C++ raymarcher
+        run: |
+          g++ -O3 -std=c++20 -fopenmp intro.cpp -o intro
 
-      - name: Render 2D Pixel-Art Short Film
-        run: ./snow_train --${{ inputs.mode }}
+      - name: Render video frames
+        run: |
+          ./intro --${{ github.event.inputs.quality || 'final' }}
 
-      - name: Upload MP4 Artifact
+      - name: Synthesize synchronized stereo soundtrack
+        run: |
+          python3 audio.py
+
+      - name: Mux video and audio into final MP4
+        run: |
+          ffmpeg -y -i video_only.mp4 -i soundtrack.wav \
+            -c:v copy -c:a aac -b:a 256k -movflags +faststart \
+            -shortest gemini4_hydrogen_hello.mp4
+
+      - name: Upload rendered cinematic artifact
         uses: actions/upload-artifact@v4
         with:
-          name: last-snow-train-${{ inputs.mode }}
-          path: "*.mp4"
-          retention-days: 14
+          name: gemini4-hydrogen-hello-${{ github.event.inputs.quality || 'final' }}
+          path: gemini4_hydrogen_hello.mp4
